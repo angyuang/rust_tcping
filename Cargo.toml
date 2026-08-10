@@ -1,6 +1,6 @@
 [package]
 name = "tcping"
-version = "0.1.0"
+version = "0.1.2"
 edition = "2021"
 authors = ["angyuang"]
 description = "Simulate 'ping' over TCP by establishing a connection to network hosts (Rust port of Eli Fulkerson's tcping)"
