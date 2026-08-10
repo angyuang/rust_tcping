@@ -129,12 +129,13 @@ fn run_single(
         (dest.to_string(), None)
     };
 
+    // 决定实际要连接的主机和端口 (代理模式 vs 直连模式)
     let (connect_host, connect_port, using_proxy) = match &cli.proxy_server {
         Some(ps) => (ps.clone(), cli.proxy_port, true),
         None => (host_for_dns.clone(), port, false),
     };
 
-    // HTTP 模式专属的头部输出，完全对齐官方格式
+    // HTTP 模式头部输出
     if http_mode {
         let doc_name = document.clone().unwrap_or_default();
         out.pf(&format!("\n** Requesting {} from {}:\n", doc_name, host_for_dns));
@@ -171,16 +172,17 @@ fn run_single(
     let mut number_same_cycles: u64 = 0;
 
     let mut current_addr: Option<std::net::SocketAddr> = None;
-    let mut have_valid_target = true;
+    let mut have_valid_target;
 
-    match probe::resolve(&host_for_dns, connect_port, cli.ipv4, cli.ipv6) {
+    // 解析目标应为 connect_host 和 connect_port
+    match probe::resolve(&connect_host, connect_port, cli.ipv4, cli.ipv6) {
         Some(a) => {
             current_addr = Some(a);
             have_valid_target = true;
         }
         None => {
             if cli.relookup == -1 {
-                out.pf(&format!("DNS: Could not find host - {}, aborting\n", host_for_dns));
+                out.pf(&format!("DNS: Could not find host - {}, aborting\n", connect_host));
                 return 3;
             }
             have_valid_target = false;
@@ -189,22 +191,22 @@ fn run_single(
 
     while (loopcounter < times_to_ping || times_to_ping == -1) && !stop.load(Ordering::SeqCst) {
         if cli.relookup != -1 && number_of_pings > 0 && (number_of_pings as i64) % cli.relookup == 0 {
-            match probe::resolve(&host_for_dns, connect_port, cli.ipv4, cli.ipv6) {
+            match probe::resolve(&connect_host, connect_port, cli.ipv4, cli.ipv6) {
                 Some(a) => {
                     current_addr = Some(a);
                     have_valid_target = true;
-                    out.pf(&format!("DNS: {} is {}\n", host_for_dns, a));
+                    out.pf(&format!("DNS: {} is {}\n", connect_host, a));
                 }
                 None => {
-                    out.pf(&format!("DNS: Could not find host - {}\n", host_for_dns));
+                    out.pf(&format!("DNS: Could not find host - {}\n", connect_host));
                     have_valid_target = false;
                 }
             }
         } else if !have_valid_target {
-            if let Some(a) = probe::resolve(&host_for_dns, connect_port, cli.ipv4, cli.ipv6) {
+            if let Some(a) = probe::resolve(&connect_host, connect_port, cli.ipv4, cli.ipv6) {
                 current_addr = Some(a);
                 have_valid_target = true;
-                out.pf(&format!("DNS: {} is {}\n", host_for_dns, a));
+                out.pf(&format!("DNS: {} is {}\n", connect_host, a));
             }
         }
 
@@ -224,8 +226,8 @@ fn run_single(
         let addr = current_addr.unwrap();
         let display_ip = addr.ip().to_string();
 
-        let mut success = false;
-        let mut response_time: f64 = 0.0;
+        let mut success;
+        let mut response_time: f64;
         let mut http_response_time: f64 = 0.0;
         let mut http_status: u16 = 0;
         let mut bytes_received: usize = 0;
@@ -293,7 +295,8 @@ fn run_single(
         }
 
         let host_label = if cli.include_url && http_mode { host_for_dns.clone() } else { display_ip.clone() };
-        out.pf(&format!("Probing {}:{}/tcp - ", host_label, port));
+        // 显示的端口应为 connect_port (代理端口或目标端口)
+        out.pf(&format!("Probing {}:{}/tcp - ", host_label, connect_port));
 
         if success {
             if http_mode {
@@ -408,12 +411,12 @@ fn run_single(
     out.enable(true);
 
     let stats_label = if have_valid_target {
-        if let Some(a) = current_addr { a.ip().to_string() } else { host_for_dns.clone() }
+        if let Some(a) = current_addr { a.ip().to_string() } else { connect_host.clone() }
     } else {
-        host_for_dns.clone()
+        connect_host.clone()
     };
 
-    out.pf(&format!("\nPing statistics for {}:{}\n", stats_label, port));
+    out.pf(&format!("\nPing statistics for {}:{}\n", stats_label, connect_port));
     out.pf(&format!("     {} probes sent. \n", number_of_pings));
     let fail_percent = if success_counter + failure_counter > 0 {
         100.0 * failure_counter as f64 / (success_counter + failure_counter) as f64
