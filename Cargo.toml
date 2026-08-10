@@ -1,0 +1,20 @@
+[package]
+name = "tcping"
+version = "0.1.0"
+edition = "2021"
+authors = ["angyuang"]
+description = "Simulate 'ping' over TCP by establishing a connection to network hosts (Rust port of Eli Fulkerson's tcping)"
+license = "GPL-2.0-only"
+
+[[bin]]
+name = "tcping"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4.5", features = ["derive"] }
+chrono = "0.4"
+ctrlc = "3.4"
+base64 = "0.22"
+
+[profile.release]
+opt-level = 3
