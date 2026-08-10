@@ -1,5 +1,17 @@
 
-完整、可编译、可验证的 Rust 实现，功能与 Eli Fulkerson 版 tcping（v0.39）保持一致。已对照原始 C++ 源码逐行核对输出格式、统计块、jitter 公式与退出码。
+因仅找到window上的tcping，苦于linux没有，遂尝试，使用智谱5.2，采用rust语言，完整、可编译、可验证的 tcping 实现，功能与 Eli Fulkerson(https://www.elifulkerson.com/projects/tcping.php) 版 tcping（v0.39）保持一致。已对照原始 C++ 源码逐行核对输出格式、统计块、jitter 公式与退出码。
+
+# 多架构平台支持
+| 架构 | 平台 | 文件名 |
+|---|---|---|
+|x86_64/amd64/c86 架构|linux-x64|tcping-linux-x64|
+|x86_64/amd64/c86 架构|windows-x64|tcping-windows-x64.exe|
+|x86_64/amd64/c86 架构|macos-x64|#tcping-macos-x64(github action 构建超时暂无法生成)|
+|arrch64/arm64  架构|linux-arm64|tcping-linux-arm64|
+|arrch64/arm64  架构|windows-arm64|tcping-windows-arm64.exe|
+|arrch64/arm64  架构|macos-arm64|tcping-macos-arm64|
+
+
 # 实现要点
 
      TCP 握手计时：TcpStream::connect_timeout 是阻塞调用，其耗时即 SYN→SYN/ACK→ACK 在内核侧的往返时间，与原版 QueryPerformanceCounter 包裹 connect() 的语义一致；计时在调用前启动、返回后立即停止，不计最后一段 ACK 的在线缆上的传输时间。
@@ -232,3 +244,75 @@ tcping -j -js 10 -i 0.2 -n 100 www.example.com 443
 > Windows：从官网下载 tcping.exe（0.39 版，PE32 可执行文件），放入 C:\Windows\System32 或任意 PATH 目录即可；也可下载源码包自行编译。     Linux/macOS：Eli Fulkerson 版主要为 Windows 二进制；类 Unix 平台可考虑同名的 Go 版 tcping（pouriyajamshidi/tcping，支持 winget、brew、go install 等），但选项集与本说明文档不完全一致。     查看版本：tcping -v。
 
 参数组合顺序建议：tcping [模式/行为选项] [计数/间隔] [输出/日志] destination port，例如 `tcping -t -i 1 -d --tee out.log www.example.com 443`，可读性较好。
+# 安装指南
+# 方式一：下载预编译版本（推荐）
+
+前往 https://github.com/angyuang/tcping/releases 页面，下载与你的操作系统和架构相匹配的可执行文件即可开箱即用。
+方式二：源码编译
+
+# 如果你已安装 Rust 工具链，可直接在本地编译：
+
+Bash
+
+git clone https://github.com/angyuang/tcping.git
+cd tcping-rust
+cargo build --release
+
+编译产物将生成在 target/${{ matrix.target }}/release/${{ matrix.asset_name }} 目录下
+```bash
+# 移动并重命名所有文件（所有平台）
+# x86_64 架构
+mv artifacts/tcping-linux-x64/tcping artifacts_renamed/tcping-linux-x64
+mv artifacts/tcping-windows-x64.exe/tcping.exe artifacts_renamed/tcping-windows-x64.exe
+#mv artifacts/tcping-macos-x64/tcping artifacts_renamed/tcping-macos-x64
+
+# ARM64 架构
+mv artifacts/tcping-linux-arm64/tcping artifacts_renamed/tcping-linux-arm64
+mv artifacts/tcping-windows-arm64.exe/tcping.exe artifacts_renamed/tcping-windows-arm64.exe
+mv artifacts/tcping-macos-arm64/tcping artifacts_renamed/tcping-macos-arm64
+
+          # ============================================
+          # x86_64 架构
+          # ============================================
+
+          # Linux x86_64
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            asset_name: tcping
+            display_name: tcping-linux-x64
+
+          # Windows x86_64
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            asset_name: tcping.exe
+            display_name: tcping-windows-x64.exe
+
+          ## macOS x86_64 (Intel) timeout build failed
+          #- os: macos-13
+          #  target: x86_64-apple-darwin
+          #  asset_name: tcping
+          #  display_name: tcping-macos-x64
+
+          # ============================================
+          # ARM64 架构
+          # ============================================
+
+          # Linux ARM64 (原生 ARM 运行器)
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            asset_name: tcping
+            display_name: tcping-linux-arm64
+
+          # Windows ARM64 (预览版)
+          - os: windows-11-arm
+            target: aarch64-pc-windows-msvc
+            asset_name: tcping.exe
+            display_name: tcping-windows-arm64.exe
+
+          # macOS ARM64 (Apple Silicon)
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            asset_name: tcping
+            display_name: tcping-macos-arm64
+            
+```
