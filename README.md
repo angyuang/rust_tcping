@@ -252,11 +252,12 @@ tcping -j -js 10 -i 0.2 -n 100 www.example.com 443
 
 # 如果你已安装 Rust 工具链，可直接在本地编译：
 
-Bash
+```Bash
 
 git clone https://github.com/angyuang/tcping.git
 cd tcping-rust
 cargo build --release
+```
 
 编译产物将生成在 target/${{ matrix.target }}/release/${{ matrix.asset_name }} 目录下
 ```bash
